@@ -1,0 +1,39 @@
+@page "/register"
+@using Velora.Server.Services
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<h2 class="text-2xl font-bold mb-4">Register</h2>
+
+@if (Error != null)
+{
+    <p class="text-red-600">@Error</p>
+}
+
+<input class="w-full p-2 rounded mb-3" @bind="UserName" placeholder="Username" />
+<input class="w-full p-2 rounded mb-3" @bind="DisplayName" placeholder="Display Name" />
+<input class="w-full p-2 rounded mb-3" @bind="Email" placeholder="Email" />
+<input type="password" class="w-full p-2 rounded mb-3" @bind="Password" placeholder="Password" />
+
+<button class="bg-purple-600 text-white px-4 py-2 rounded w-full"
+        @onclick="DoRegister">
+    Register
+</button>
+
+@code {
+    string UserName = "";
+    string DisplayName = "";
+    string Email = "";
+    string Password = "";
+    string? Error;
+
+    async Task DoRegister()
+    {
+        var (ok, error) = await Auth.RegisterAsync(UserName, Email, Password, DisplayName);
+
+        if (ok)
+            Nav.NavigateTo("/feed");
+        else
+            Error = error;
+    }
+}

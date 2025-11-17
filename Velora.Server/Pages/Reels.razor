@@ -1,0 +1,63 @@
+﻿@page "/reels"
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div id="reelsRoot" class="reels-root">
+    <div class="reel-container" id="reelContainer">
+        @for (int i = 1; i <= 5; i++)
+        {
+            <div class="reel @(i == 1 ? "active" : "inactive")" data-index="@((i - 1))">
+                <video class="reel-video" playsinline muted loop preload="metadata">
+                    <source src="@($"/videos/clip-{((i - 1) % 3) + 1}.mp4")" type="video/mp4" />
+                    Your browser does not support the video tag.
+                </video>
+
+                <div class="reel-meta">
+                    <div class="reel-info">
+                        <h3>Reel Title @i</h3>
+                        <div class="caption">This is an amazing reel number @i — enjoy the clips!</div>
+                    </div>
+
+                    <div class="reel-actions" aria-hidden="true">
+                        <button class="action like-btn" title="Like">
+                            <div class="like-icon">❤</div>
+                            <div class="like-count">1.2k</div>
+                        </button>
+                        <button class="action" title="Comment">💬</button>
+                        <button class="action" title="Share">↗</button>
+                    </div>
+                </div>
+
+                <div class="progress" aria-hidden="true"><div style="width:0%"></div></div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _initialized = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_initialized)
+        {
+            // initialize the reels js behavior
+            await JS.InvokeVoidAsync("reels.init", "reelsRoot", "reelContainer");
+            _initialized = true;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // clean up listeners when leaving the page
+        try
+        {
+            await JS.InvokeVoidAsync("reels.dispose", "reelsRoot", "reelContainer");
+        }
+        catch
+        {
+            // ignore if already disposed or JS not present
+        }
+    }
+}

@@ -1,0 +1,168 @@
+﻿@page "/call"
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@using Microsoft.JSInterop
+@using Microsoft.AspNetCore.SignalR.Client
+
+
+<link href="/css/call.css" rel="stylesheet" />
+
+
+<div class="call-wrapper">
+
+    <h2 class="title mb-4">📞 Video Call</h2>
+
+    <div class="call-container">
+
+        <!-- LEFT: VIDEO STREAMS -->
+        <div class="video-area">
+
+            <video id="remoteVideo" autoplay playsinline class="remote-video"></video>
+
+            <video id="localVideo" autoplay muted playsinline class="local-video"></video>
+
+            <!-- CALL CONTROLS -->
+            <div class="call-controls glass">
+                <button class="btn" @onclick="ToggleMute">🔇 Mute</button>
+                <button class="btn" @onclick="ToggleVideo">📷 Video</button>
+                <button class="btn-end" @onclick="EndCall">🔴 End Call</button>
+            </div>
+
+        </div>
+
+        <!-- RIGHT: CHAT + CALL INPUT -->
+        <div class="chat-panel">
+
+            <h3 class="chat-title">Call / Chat</h3>
+
+            <input class="call-user-input"
+                   placeholder="Enter User ID to call..."
+                   @bind="TargetUserId" />
+
+            <button class="btn-call pulse" @onclick="StartCall">Call User</button>
+
+            <div class="incoming" style="display:@(IncomingCall ? "block" : "none")">
+                <p>📞 Incoming call from user @CallerId</p>
+                <button class="btn-accept" @onclick="AcceptCall">Accept</button>
+                <button class="btn-reject" @onclick="RejectCall">Reject</button>
+            </div>
+
+            <div id="chatBox" class="chat-box">
+                @foreach (var m in ChatMessages)
+                {
+                    <div class="chat-msg">@m</div>
+                }
+            </div>
+
+            <input @bind="ChatText"
+                   @onkeypress="SendChatOnEnter"
+                   class="chat-input"
+                   placeholder="Type message..." />
+
+        </div>
+
+    </div>
+</div>
+
+
+@code {
+
+    string TargetUserId = "";
+    string ChatText = "";
+    List<string> ChatMessages = new();
+
+    int CallerId;
+    bool IncomingCall = false;
+
+    HubConnection? hub;
+
+    protected override async Task OnInitializedAsync()
+    {
+        hub = new HubConnectionBuilder()
+            .WithUrl(Nav.ToAbsoluteUri("/callHub"))
+            .WithAutomaticReconnect()
+            .Build();
+
+        // Incoming Call Request
+        hub.On<int>("IncomingCall", (caller) =>
+        {
+            CallerId = caller;
+            IncomingCall = true;
+            StateHasChanged();
+            JS.InvokeVoidAsync("callJS.playRingtone");
+        });
+
+        // Offer from caller
+        hub.On<string>("ReceiveOffer", async (offer) =>
+        {
+            await JS.InvokeVoidAsync("callJS.receiveOffer", offer);
+        });
+
+        // Answer from receiver
+        hub.On<string>("ReceiveAnswer", async (answer) =>
+        {
+            await JS.InvokeVoidAsync("callJS.receiveAnswer", answer);
+        });
+
+        // ICE candidate
+        hub.On<string>("ReceiveIce", async (ice) =>
+        {
+            await JS.InvokeVoidAsync("callJS.receiveIce", ice);
+        });
+
+        // Chat
+        hub.On<string>("ReceiveChat", (msg) =>
+        {
+            ChatMessages.Add(msg);
+            InvokeAsync(StateHasChanged);
+        });
+
+        await hub.StartAsync();
+    }
+
+    async Task StartCall()
+    {
+        if (string.IsNullOrWhiteSpace(TargetUserId)) return;
+
+        await hub!.SendAsync("CallUser", TargetUserId);
+        await JS.InvokeVoidAsync("callJS.startCall");
+    }
+
+    async Task AcceptCall()
+    {
+        IncomingCall = false;
+        await JS.InvokeVoidAsync("callJS.answerCall");
+        await hub!.SendAsync("AcceptCall", CallerId);
+    }
+
+    async Task RejectCall()
+    {
+        IncomingCall = false;
+        await hub!.SendAsync("RejectCall", CallerId);
+    }
+
+    async Task EndCall()
+    {
+        await JS.InvokeVoidAsync("callJS.endCall");
+        await hub!.SendAsync("EndCall");
+    }
+
+    async Task ToggleMute()
+    {
+        await JS.InvokeVoidAsync("callJS.toggleMute");
+    }
+
+    async Task ToggleVideo()
+    {
+        await JS.InvokeVoidAsync("callJS.toggleVideo");
+    }
+
+    async Task SendChatOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && ChatText.Trim().Length > 0)
+        {
+            await hub!.SendAsync("SendChat", ChatText);
+            ChatText = "";
+        }
+    }
+}

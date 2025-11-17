@@ -1,0 +1,151 @@
+﻿@page "/WatchTogether"
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.JSInterop
+
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<div class="watch-page">
+
+    <h2 class="title">🎥 Watch Together</h2>
+
+    <div class="watch-container">
+
+        <!-- LEFT: VIDEO & INPUT -->
+        <div class="video-section">
+
+            <input @bind="VideoUrl"
+                   class="url-box"
+                   placeholder="Paste YouTube or MP4 URL..." />
+
+            <button class="btn-start" @onclick="StartWatching">
+                Start Watching
+            </button>
+
+            <video id="syncVideo"
+                   class="video-box"
+                   controls
+                   @onplay="OnPlay"
+                   @onpause="OnPause"
+                   @ontimeupdate="OnSeek">
+            </video>
+
+        </div>
+
+        <!-- RIGHT: CHAT -->
+        <div class="chat-section">
+
+            <h3 class="chat-title">Live Chat</h3>
+
+            <div id="chatBox" class="chat-box">
+                @foreach (var m in Messages)
+                {
+                    <div class="chat-msg">@m</div>
+                }
+            </div>
+
+            <input @bind="ChatText"
+                   @onkeypress="SendChatOnEnter"
+                   class="chat-input"
+                   placeholder="Type message..." />
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@code {
+
+    // ------------------------------
+    // BASIC STATE
+    // ------------------------------
+    string VideoUrl = "";
+    string ChatText = "";
+    List<string> Messages = new();
+
+    // ------------------------------
+    // SIGNALR CONNECTION
+    // ------------------------------
+    HubConnection? hub;
+
+    protected override async Task OnInitializedAsync()
+    {
+        hub = new HubConnectionBuilder()
+            .WithUrl(Nav.ToAbsoluteUri("/watchhub"))
+            .WithAutomaticReconnect()
+            .Build();
+
+        hub.On<string>("ReceiveChat", (msg) =>
+        {
+            Messages.Add(msg);
+            InvokeAsync(StateHasChanged);
+        });
+
+        hub.On<string>("PlayVideo", async (time) =>
+        {
+            await JS.InvokeVoidAsync("watchSync.applyPlay", time);
+        });
+
+        hub.On<string>("PauseVideo", async (time) =>
+        {
+            await JS.InvokeVoidAsync("watchSync.applyPause", time);
+        });
+
+        hub.On<string>("SeekVideo", async (time) =>
+        {
+            await JS.InvokeVoidAsync("watchSync.applySeek", time);
+        });
+
+        hub.On<string>("LoadVideo", async (url) =>
+        {
+            VideoUrl = url;
+            await JS.InvokeVoidAsync("watchSync.loadVideo", url);
+            StateHasChanged();
+        });
+
+        await hub.StartAsync();
+    }
+
+    // ------------------------------
+    // SEND CHAT
+    // ------------------------------
+    async Task SendChatOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && ChatText.Trim().Length > 0)
+        {
+            await hub!.SendAsync("SendChat", ChatText);
+            ChatText = "";
+        }
+    }
+
+    // ------------------------------
+    // VIDEO CONTROL EVENTS
+    // ------------------------------
+    async Task StartWatching()
+    {
+        if (!string.IsNullOrWhiteSpace(VideoUrl))
+        {
+            await hub!.SendAsync("LoadVideo", VideoUrl);
+        }
+    }
+
+    async Task OnPlay()
+    {
+        var time = await JS.InvokeAsync<string>("watchSync.getTime");
+        await hub!.SendAsync("PlayVideo", time);
+    }
+
+    async Task OnPause()
+    {
+        var time = await JS.InvokeAsync<string>("watchSync.getTime");
+        await hub!.SendAsync("PauseVideo", time);
+    }
+
+    async Task OnSeek()
+    {
+        var time = await JS.InvokeAsync<string>("watchSync.getTime");
+        await hub!.SendAsync("SeekVideo", time);
+    }
+}

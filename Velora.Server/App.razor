@@ -1,0 +1,17 @@
+@using Microsoft.AspNetCore.Components.Routing
+@using Velora.Server.Shared
+
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="main" />
+
+
+    </Found>
+
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <p class="p-4 text-red-600">404 — Page not found</p>
+        </LayoutView>
+    </NotFound>
+</Router>

@@ -1,0 +1,42 @@
+﻿@page "/login"
+@using Velora.Server.Services
+@inject AuthService Auth
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Forms
+
+<h2 class="text-2xl font-semibold mb-4">Login</h2>
+
+@if (!string.IsNullOrEmpty(Error))
+{
+    <p class="text-red-600">@Error</p>
+}
+
+<EditForm Model="loginModel" OnValidSubmit="DoLogin">
+    <InputText class="w-full p-2 rounded mb-3" @bind-Value="loginModel.Email" placeholder="Email" />
+    <InputText type="password" class="w-full p-2 rounded mb-3" @bind-Value="loginModel.Password" placeholder="Password" />
+
+    <button class="bg-purple-600 text-white px-4 py-2 rounded w-full" type="submit">
+        Login
+    </button>
+</EditForm>
+
+@code {
+    LoginModel loginModel = new();
+    string? Error;
+
+    class LoginModel
+    {
+        public string Email { get; set; } = "";
+        public string Password { get; set; } = "";
+    }
+
+    async Task DoLogin()
+    {
+        var (ok, error) = await Auth.LoginAsync(loginModel.Email, loginModel.Password);
+
+        if (ok)
+            Nav.NavigateTo("/feed");
+        else
+            Error = error;
+    }
+}

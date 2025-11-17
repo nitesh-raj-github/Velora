@@ -1,0 +1,58 @@
+@page "/Messages"
+
+<h3 class="text-xl font-semibold mb-3">Realtime Chat (SignalR)</h3>
+
+<div id="chat" class="border rounded p-3 h-64 overflow-auto mb-3"></div>
+
+<input id="user" placeholder="Your name" class="border p-2 mb-2 w-full" />
+<input id="msg" placeholder="Message" class="border p-2 mb-2 w-full" />
+<button id="send" class="bg-purple-600 text-white px-4 py-2 rounded">Send</button>
+
+<!-- IMPORTANT: Blazor-safe script placement -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/chathub")
+            .build();
+
+        const chatDiv = document.getElementById("chat");
+        const userInput = document.getElementById("user");
+        const msgInput = document.getElementById("msg");
+        const sendBtn = document.getElementById("send");
+
+        connection.on("ReceiveMessage", function (user, message, sentAt) {
+            const el = document.createElement("div");
+            el.innerHTML =
+                `<b>${user}</b>: ${message}
+                <span class='text-xs text-gray-400'>
+                    (${new Date(sentAt).toLocaleTimeString()})
+                </span>`;
+            chatDiv.appendChild(el);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        });
+
+        async function start() {
+            try {
+                await connection.start();
+                console.log("SignalR connected");
+            } catch (err) {
+                console.error(err);
+                setTimeout(start, 2000);
+            }
+        }
+
+        start();
+
+        sendBtn.onclick = async () => {
+            const user = userInput.value || "Anonymous";
+            const message = msgInput.value;
+            if (!message) return;
+
+            await connection.invoke("SendMessage", user, message);
+            msgInput.value = "";
+        };
+    });
+</script>

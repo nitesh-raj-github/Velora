@@ -1,0 +1,155 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Nav
+@inject Velora.Server.Services.AuthService Auth
+@using Velora.Server.Services
+@using Velora.Server.Models
+@inject PostService PostSvc
+@using Microsoft.AspNetCore.Components.Routing
+
+<div class="min-h-screen bg-gray-100">
+
+    <!-- HEADER -->
+    <header class="glass shadow px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <h1 class="text-3xl font-extrabold text-purple-600 cursor-pointer"
+            @onclick="GoToFeed">
+            Velora
+        </h1>
+
+        <div class="hidden md:flex items-center gap-4">
+            <input placeholder="Search" class="glass px-4 py-2 w-72 rounded-full" />
+
+            @if (Auth?.CurrentUser != null)
+            {
+                <a href="@($"/profile/{Auth.CurrentUser.Id}")"
+                   class="px-4 py-3 rounded-xl hover:bg-gray-100 flex items-center gap-3">
+                    👤 My Profile
+                </a>
+            }
+            else
+            {
+                <a href="/login" class="px-4 py-3 rounded-xl hover:bg-gray-100 flex items-center gap-3">
+                    👤 My Profile
+                </a>
+            }
+
+            @* Clean Login / Register / Username area *@
+            @if (Auth?.CurrentUser != null)
+            {
+                <NavLink href="@($"/profile/{Auth.CurrentUser.Id}")"
+                         class="text-purple-600 font-semibold">
+                    @Auth.CurrentUser.UserName
+                </NavLink>
+
+                <NavLink href="/logout" class="text-purple-600 font-semibold">
+                    Logout
+                </NavLink>
+            }
+            else
+            {
+                <NavLink href="/login" class="text-purple-600 font-semibold">
+                    Login
+                </NavLink>
+
+                <NavLink href="/register" class="text-purple-600 font-semibold">
+                    Register
+                </NavLink>
+            }
+        </div>
+    </header>
+
+    <!-- LAYOUT GRID -->
+    <div class="px-6 py-6 grid grid-cols-12 gap-6">
+
+        <!-- SIDEBAR -->
+        <aside class="col-span-3 glass p-5 rounded-xl shadow-xl">
+            <h3 class="text-xl font-bold text-purple-600 mb-4">Menu</h3>
+
+            <nav class="flex flex-col gap-3">
+
+                @SideItem("/feed", "🏠", "Dashboard")
+                @SideItem("/AddPost", "✚", "Create Post")
+                @SideItem("/EditProfile", "🛠", "Edit Profile")
+
+                @if (Auth?.CurrentUser != null)
+                {
+                    @SideItem($"/profile/{Auth.CurrentUser.Id}", "👤", "My Profile")
+                }
+                else
+                {
+                    @SideItem("/login", "👤", "My Profile")
+                }
+
+                @SideItem("/Friends", "🤝", "Connections")
+                @SideItem("/Messages", "💬", "Messages")
+                @SideItem("/WatchTogether", "🎬", "Watch Together")
+
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="col-span-6 glass p-5 rounded-xl shadow-xl">
+            @Body
+        </main>
+
+        <!-- RIGHT SIDEBAR -->
+        <aside class="col-span-3 space-y-6">
+
+            <div class="glass p-5 rounded-xl shadow-xl">
+                <h4 class="font-semibold text-purple-600 mb-3">Stats</h4>
+                <p>Followers: 1,210</p>
+                <p>Likes Today: 92</p>
+            </div>
+
+            <div class="glass p-5 rounded-xl shadow-xl">
+                <h4 class="font-semibold text-purple-600 mb-3">Suggestions</h4>
+
+                @for (int i = 1; i <= 4; i++)
+                {
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <img src="@($"/images/user-{i}.jpg")"
+                                 class="w-10 h-10 rounded-full" />
+
+                            <div>
+                                <div class="font-medium">User @i</div>
+                                <div class="text-xs text-gray-600">Recommended</div>
+                            </div>
+                        </div>
+
+                        <button class="bg-purple-500 text-white px-3 py-1 text-xs rounded-full">Follow</button>
+                    </div>
+                }
+            </div>
+
+        </aside>
+
+    </div>
+
+</div>
+
+@code {
+
+    void GoToFeed()
+    {
+        Nav.NavigateTo("/feed");
+    }
+
+    RenderFragment SideItem(string href, string icon, string text) => builder =>
+    {
+        builder.OpenComponent<NavLink>(0);
+        builder.AddAttribute(1, "href", href);
+
+        builder.AddAttribute(2, "class",
+            "px-4 py-3 rounded-xl flex items-center gap-3 hover:bg-gray-100 cursor-pointer");
+
+        builder.AddAttribute(3, "ActiveClass",
+            "glass bg-purple-50 px-4 py-3 rounded-xl flex items-center gap-3");
+
+        builder.AddAttribute(4, "ChildContent", (RenderFragment)((b) =>
+        {
+            b.AddMarkupContent(5, $"<span>{icon}</span><span>{text}</span>");
+        }));
+
+        builder.CloseComponent();
+    };
+}

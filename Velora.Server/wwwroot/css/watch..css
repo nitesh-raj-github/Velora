@@ -1,0 +1,81 @@
+﻿body {
+}
+.watch-page {
+    padding: 20px;
+}
+
+.title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: #7c3aed;
+}
+
+.watch-container {
+    display: flex;
+    gap: 25px;
+}
+
+.video-section {
+    width: 70%;
+}
+
+.url-box {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #ddd;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+
+.btn-start {
+    background: #7c3aed;
+    padding: 8px 20px;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-bottom: 15px;
+}
+
+.video-box {
+    width: 100%;
+    border-radius: 14px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.2);
+}
+
+.chat-section {
+    width: 30%;
+    background: white;
+    padding: 15px;
+    border-radius: 16px;
+    box-shadow: 0 4px 25px rgba(0,0,0,0.15);
+}
+
+.chat-title {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.chat-box {
+    height: 350px;
+    overflow-y: auto;
+    background: #f7f7f7;
+    border-radius: 12px;
+    padding: 10px;
+}
+
+.chat-msg {
+    background: #e9d5ff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+}
+
+.chat-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    margin-top: 10px;
+}

@@ -1,0 +1,48 @@
+@page "/"
+@namespace Velora.Server.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Velora</title>
+
+    <base href="~/" />
+
+    <!-- Styles -->
+    <link href="css/style.css" rel="stylesheet" />
+    <link href="css/layout.css" rel="stylesheet" />
+    <link href="css/feed.css" rel="stylesheet" />
+    <link href="css/reels.css" rel="stylesheet" />
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="antialiased bg-gray-50">
+
+    <app>
+        @(await Html.RenderComponentAsync<App>(RenderMode.ServerPrerendered))
+    </app>
+
+    <!-- Scripts (load ONCE only) -->
+    <script src="_framework/blazor.server.js"></script>
+
+    <!-- SignalR (ONE version only) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="/js/chat.js"></script>
+    <script src="/js/watchTogether.js"></script>
+    <script src="/js/watch.js"></script>
+    <script src="/js/watchSync.js"></script>
+    <script src="/js/reels.js"></script>
+    <script src="/js/feed.js"></script>
+
+</body>
+</html>

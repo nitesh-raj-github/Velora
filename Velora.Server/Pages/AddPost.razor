@@ -1,0 +1,65 @@
+﻿@page "/AddPost"
+@inject HttpClient Http
+@inject AuthService Auth
+@inject PostService PostSvc
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Forms
+
+<h2 class="text-xl font-bold mb-4">Create Post</h2>
+
+<div class="glass p-5 rounded-xl shadow-xl max-w-xl">
+
+    <label>Caption</label>
+    <input class="w-full p-2 rounded-lg mb-3" @bind="Caption" />
+
+    <label>Upload Video</label>
+    <InputFile OnChange="UploadVideo" class="mb-3" />
+
+    @if (!string.IsNullOrEmpty(UploadedUrl))
+    {
+        <p class="text-green-600">Video uploaded successfully!</p>
+    }
+
+    <button class="bg-purple-600 text-white px-4 py-2 rounded-lg"
+            @onclick="CreatePost">
+        Upload Post
+    </button>
+</div>
+
+@code {
+    string Caption = "";
+    string UploadedUrl = "";
+
+    class UploadResult { public string url { get; set; } }
+
+    async Task UploadVideo(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+
+        var content = new MultipartFormDataContent();
+        content.Add(new StreamContent(file.OpenReadStream(long.MaxValue)), "file", file.Name);
+
+        var response = await Http.PostAsync("api/upload/video", content);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result = await response.Content.ReadFromJsonAsync<UploadResult>();
+            UploadedUrl = result.url; // /videos/xxx.mp4
+        }
+    }
+
+    async Task CreatePost()
+    {
+        if (string.IsNullOrEmpty(UploadedUrl))
+            return; // no uploaded file
+
+        if (Auth.CurrentUser == null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        await PostSvc.CreatePostAsync(Caption, UploadedUrl, Auth.CurrentUser.Id);
+        Nav.NavigateTo("/feed");
+    }
+}

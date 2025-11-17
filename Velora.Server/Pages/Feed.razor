@@ -1,0 +1,30 @@
+﻿@page "/feed"
+@inject PostService PostSvc
+
+@code {
+    List<Post> Posts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Posts = await PostSvc.GetAllPostsAsync();
+    }
+}
+
+<h2 class="text-xl font-bold mb-4">Feed</h2>
+
+@if (Posts == null || Posts.Count == 0)
+{
+    <p>No posts yet.</p>
+}
+else
+{
+    foreach (var p in Posts)
+    {
+        <div class="glass p-4 rounded-xl shadow mb-4">
+            <video src="@p.VideoUrl" controls class="rounded w-full"></video>
+
+
+            <p class="mt-2">@p.Caption</p>
+        </div>
+    }
+}
